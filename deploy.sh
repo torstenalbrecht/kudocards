@@ -3,8 +3,8 @@
 # Verwendung: ./deploy.sh [user@server]
 set -e
 
-SERVER=${1:-"dev02"}
-REMOTE_DIR="/data/sites/vetilino-light"
+SERVER=${1:-"dev01"}
+REMOTE_DIR="/data/sites/kudocards"
 
 echo "🚀 Deploying to $SERVER..."
 
@@ -24,4 +24,4 @@ ssh $SERVER "
   docker compose --env-file .env up -d --build
   echo '✓ Deploy fertig'
 "
-echo "✓ Fertig! https://vetilino.de"
+echo "✓ Fertig! https://kudocardsfrom.me"
