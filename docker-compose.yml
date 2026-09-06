@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   # Eigener Mailserver-Container (SMTP-Relay auf Postfix-Basis).
   # Nimmt Mails vom Web-Container entgegen und stellt sie zu.
@@ -8,6 +6,9 @@ services:
     container_name: kudo-mailserver
     restart: unless-stopped
     environment:
+      # Muss exakt dem PTR/rDNS-Eintrag der Server-IP entsprechen (HELO/EHLO-Name).
+      # Bei einem Mismatch stufen viele Empfänger-Server die Mail als verdächtig ein.
+      - HOSTNAME=${MAIL_HOSTNAME:-mail.example.com}
       # Nur Mails von diesen Absender-Domains werden angenommen (Anti-Relay-Schutz).
       - ALLOWED_SENDER_DOMAINS=${MAIL_DOMAIN:-example.com}
       # Optional: eigene Absender-Domain für den Envelope-From.
