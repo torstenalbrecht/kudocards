@@ -31,7 +31,7 @@ services:
       - MAIL_FROM=kudo-karten@${MAIL_DOMAIN:-example.com}
       - CAPTCHA_TTL_MINUTES=10
     ports:
-      - "3000:3000"
+      - "3004:3000"
     volumes:
       - kudo-data:/app/data
     networks:
