@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  # Eigener Mailserver-Container (SMTP-Relay auf Postfix-Basis).
+  # Nimmt Mails vom Web-Container entgegen und stellt sie zu.
+  mailserver:
+    image: boky/postfix:latest
+    container_name: kudo-mailserver
+    restart: unless-stopped
+    environment:
+      # Nur Mails von diesen Absender-Domains werden angenommen (Anti-Relay-Schutz).
+      - ALLOWED_SENDER_DOMAINS=${MAIL_DOMAIN:-example.com}
+      # Optional: eigene Absender-Domain für den Envelope-From.
+      - MASQUERADED_DOMAIN=${MAIL_DOMAIN:-example.com}
+      # Optional: Mails über einen externen Smart-Host (z. B. SendGrid/Mailgun) ausliefern,
+      # damit sie nicht im Spam landen. Leer lassen = direkte Zustellung (siehe README).
+      - RELAYHOST=${RELAYHOST:-}
+    networks:
+      - kudo-net
+
+  web:
+    build: ./web
+    container_name: kudo-web
+    restart: unless-stopped
+    depends_on:
+      - mailserver
+    environment:
+      - PORT=3000
+      - SMTP_HOST=mailserver
+      - SMTP_PORT=25
+      - MAIL_FROM=kudo-karten@${MAIL_DOMAIN:-example.com}
+      - CAPTCHA_TTL_MINUTES=10
+    ports:
+      - "3000:3000"
+    volumes:
+      - kudo-data:/app/data
+    networks:
+      - kudo-net
+
+networks:
+  kudo-net:
+    driver: bridge
+
+volumes:
+  kudo-data:

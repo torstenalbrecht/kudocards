@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kudo-Karten</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-badge">✨</div>
+    <div>
+      <h1>Kudo-Karten</h1>
+      <p>Mach jemandem eine Freude – in zwei Minuten.</p>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="grid">
+      <div class="field">
+        <label for="fromName">Dein Name</label>
+        <input type="text" id="fromName" placeholder="z. B. Julia Berger">
+      </div>
+      <div class="field">
+        <label for="toName">Name der Person</label>
+        <input type="text" id="toName" placeholder="z. B. Markus Weiss">
+      </div>
+      <div class="field full">
+        <label for="toEmail">E-Mail-Adresse der Person</label>
+        <input type="email" id="toEmail" placeholder="markus.weiss@firma.de">
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>Wähle eine Karte</label>
+      <div class="templates" id="templateGallery"></div>
+    </div>
+
+    <div class="field full">
+      <label>Wofür bedankst du dich?</label>
+      <div class="values" id="valueChips">
+        <div class="value-chip" data-v="Teamgeist">Teamgeist</div>
+        <div class="value-chip" data-v="Verlässlichkeit">Verlässlichkeit</div>
+        <div class="value-chip" data-v="Initiative">Initiative</div>
+        <div class="value-chip" data-v="Fachwissen">Fachwissen</div>
+        <div class="value-chip" data-v="Unterstützung">Unterstützung</div>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label for="msg">Deine Nachricht</label>
+      <textarea id="msg" placeholder="Was hat die Person gemacht, das dir aufgefallen ist?"></textarea>
+    </div>
+
+    <div class="field full" id="cardPreviewWrap" style="display:none;">
+      <label>So sieht deine Karte aus</label>
+      <div id="cardPreview"></div>
+    </div>
+
+    <div class="field full">
+      <label>Kurz bestätigen, dass du kein Roboter bist</label>
+      <div class="captcha-row">
+        <div id="captchaImg" class="captcha-img"></div>
+        <button type="button" class="secondary" id="captchaRefresh" title="Neues Captcha">↻</button>
+        <input type="text" id="captchaInput" placeholder="Zeichen eingeben">
+      </div>
+    </div>
+
+    <button class="primary" id="sendBtn">Karte per E-Mail senden 🎉</button>
+    <div class="status" id="sendStatus"></div>
+  </div>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

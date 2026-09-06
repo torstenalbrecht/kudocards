@@ -1,0 +1,16 @@
+{
+  "name": "kudo-karten",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kudo-Karten Web-App mit Captcha und E-Mail-Versand",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "nodemailer": "^6.9.14",
+    "svg-captcha": "^1.4.0",
+    "uuid": "^9.0.1"
+  }
+}
