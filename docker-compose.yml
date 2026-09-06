@@ -8,14 +8,22 @@ services:
     environment:
       # Muss exakt dem PTR/rDNS-Eintrag der Server-IP entsprechen (HELO/EHLO-Name).
       # Bei einem Mismatch stufen viele Empfänger-Server die Mail als verdächtig ein.
-      - HOSTNAME=${MAIL_HOSTNAME:-mail.example.com}
+      - POSTFIX_myhostname=${MAIL_HOSTNAME:-mail.example.com}
       # Nur Mails von diesen Absender-Domains werden angenommen (Anti-Relay-Schutz).
       - ALLOWED_SENDER_DOMAINS=${MAIL_DOMAIN:-example.com}
       # Optional: eigene Absender-Domain für den Envelope-From.
-      - MASQUERADED_DOMAIN=${MAIL_DOMAIN:-example.com}
+      - MASQUERADED_DOMAINS=${MAIL_DOMAIN:-example.com}
       # Optional: Mails über einen externen Smart-Host (z. B. SendGrid/Mailgun) ausliefern,
       # damit sie nicht im Spam landen. Leer lassen = direkte Zustellung (siehe README).
       - RELAYHOST=${RELAYHOST:-}
+      # DKIM-Schlüssel automatisch erzeugen (Public Key danach in DNS eintragen, siehe README).
+      - DKIM_AUTOGENERATE=1
+      # Backend explizit auf opendkim festlegen - neuere Image-Versionen (v6+) nutzen sonst
+      # standardmäßig rspamd, das Keys unter einem anderen Pfad ablegt (/var/lib/rspamd/dkim).
+      - DKIM_BACKEND=opendkim
+    volumes:
+      # WICHTIG: sonst wird bei jedem Neustart ein neuer DKIM-Key erzeugt.
+      - dkim-keys:/etc/opendkim/keys
     networks:
       - kudo-net
 
