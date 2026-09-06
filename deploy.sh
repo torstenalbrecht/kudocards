@@ -3,7 +3,7 @@
 # Verwendung: ./deploy.sh [user@server]
 set -e
 
-SERVER=${1:-"dev01"}
+SERVER=${1:-"dev"}
 REMOTE_DIR="/data/sites/kudocards"
 
 echo "🚀 Deploying to $SERVER..."
