@@ -79,16 +79,15 @@ function escapeHtml(str) {
 function buildCardHtml(tpl, from, msg, tags) {
   const icon = tpl.icon ? ICONS[tpl.icon] : '';
   const badge = tpl.badge ? `
-    <tr><td style="background:${tpl.color};padding:18px 24px;">
+    <tr><td style="background:${tpl.color};padding:18px 24px;border-radius:14px 14px 0 0;">
       <span style="font-family:Arial,sans-serif;font-weight:bold;font-size:20px;color:#fff;letter-spacing:0.5px;">
         ${escapeHtml(tpl.badge)}
       </span>
     </td></tr>` : '';
   return `
-  <table cellpadding="0" cellspacing="0" style="width:100%;max-width:480px;border:1px solid #D8D3C6;font-family:Arial,sans-serif;">
+  <table cellpadding="0" cellspacing="0" style="width:100%;max-width:480px;border:1px solid #D8D3C6;border-radius:14px;overflow:hidden;font-family:Arial,sans-serif;">
     ${badge}
-    <tr><td style="background:#ffffff;padding:24px;">
-      <table cellpadding="0" cellspacing="0" style="width:100%;">
+    <tr><td style="background:#ffffff;padding:24px;border-radius:0 0 14px 14px;">      <table cellpadding="0" cellspacing="0" style="width:100%;">
         <tr>
           <td style="vertical-align:top;padding-right:16px;">
             <div style="font-size:12px;color:#9D988A;margin-bottom:8px;">Von ${escapeHtml(from)}</div>
