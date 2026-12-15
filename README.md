@@ -1,82 +1,83 @@
-# Kudo-Karten
+**English** · [Deutsch](README.de.md)
 
-Web-App zum Versenden von Kudo-Karten per E-Mail, mit eigenem Mailserver-Container
-und Captcha-Schutz gegen Spam.
+# Kudo cards
 
-## Architektur
+Web app for sending kudo cards by email, with its own mail server container
+and captcha protection against spam.
 
-- **web** – Node.js/Express-App: Frontend, Captcha-Erzeugung/-Prüfung, Speicherung
-  der Karten (JSON-Dateien in einem Docker-Volume) und E-Mail-Versand.
-- **mailserver** – eigener Postfix-Container (`boky/postfix`), der die Mails vom
-  `web`-Container entgegennimmt und zustellt.
+## Architecture
 
-## Starten
+- **web**: Node.js/Express app: frontend, captcha generation/verification, storage
+  of the cards (JSON files in a Docker volume) and sending emails.
+- **mailserver**: a dedicated Postfix container (`boky/postfix`) that accepts mail from
+  the `web` container and delivers it.
+
+## Running
 
 ```bash
 cp .env.example .env
-# .env anpassen: eigene Domain eintragen
+# edit .env: enter your own domain
 docker compose up -d --build
 ```
 
-Die App läuft danach unter `http://localhost:3000`.
+The app then runs at `http://localhost:3000`.
 
-## Wichtiger Hinweis zur Zustellbarkeit
+## Important note on deliverability
 
-Ein selbstgehosteter Mailserver, der Mails direkt ins Internet zustellt, landet bei
-vielen Empfängern (Gmail, Outlook, GMX, ...) sehr wahrscheinlich im Spam-Ordner oder
-wird komplett abgelehnt – unabhängig davon, wie gut die App selbst ist. Das liegt an
-drei Dingen, die dieser Container **nicht** automatisch mitbringt:
+A self-hosted mail server that delivers directly to the internet will very likely end up
+in the spam folder of many recipients (Gmail, Outlook, GMX, ...) or be rejected outright,
+no matter how good the app itself is. That comes down to three things this container
+does **not** provide automatically:
 
-1. **Reverse-DNS** für die öffentliche IP des Mailservers (muss beim Hoster/Provider
-   eingerichtet werden).
-2. **SPF/DKIM/DMARC-Einträge** in der DNS-Zone der Absenderdomain.
-3. **Ausgehender Port 25**, den viele Cloud-Provider und Heimnetz-Anschlüsse standardmäßig
-   blockieren.
+1. **Reverse DNS** for the mail server's public IP (must be set up with the hosting
+   provider/ISP).
+2. **SPF/DKIM/DMARC records** in the DNS zone of the sender domain.
+3. **Outbound port 25**, which many cloud providers and home connections block
+   by default.
 
-Zwei Wege, das in der Praxis zu lösen:
+Two ways to solve this in practice:
 
-- **Empfehlung für Produktivbetrieb:** `RELAYHOST` in `docker-compose.yml` /
-  `.env` auf einen Smart-Host setzen (z. B. SendGrid, Mailgun, Amazon SES, oder den
-  SMTP-Server Ihrer Firma). Der `mailserver`-Container liefert dann nicht mehr direkt
-  aus, sondern reicht die Mails an einen Anbieter weiter, der sich um
-  Zustellbarkeit kümmert. Beispiel:
+- **Recommended for production:** set `RELAYHOST` in `docker-compose.yml` /
+  `.env` to a smart host (e.g. SendGrid, Mailgun, Amazon SES, or your
+  company's SMTP server). The `mailserver` container then no longer delivers directly,
+  but hands the mail to a provider that takes care of deliverability. Example:
   ```
   RELAYHOST=[smtp.sendgrid.net]:587
   ```
-  (Zugangsdaten dafür in `mail/sasl_passwd` hinterlegen – siehe Postfix/`boky`-Doku.)
-- **Für Tests/Demo im eigenen Netz:** so wie konfiguriert lassen; funktioniert
-  zuverlässig zwischen internen Adressen bzw. wenn der Empfänger-Mailserver
-  großzügig filtert.
+  (Store the credentials for it in `mail/sasl_passwd`, see the Postfix/`boky` docs.)
+- **For tests/demos on your own network:** leave it as configured; it works
+  reliably between internal addresses or when the recipient's mail server
+  filters leniently.
 
 ## Captcha
 
-Bei jedem Kartenversand muss ein Text-Captcha gelöst werden (serverseitig erzeugt
-mit `svg-captcha`, keine externen Dienste, kein Tracking). Jedes Captcha ist:
-- nur einmal verwendbar (wird nach Prüfung sofort gelöscht),
-- automatisch nach `CAPTCHA_TTL_MINUTES` (Standard 10 Minuten) ungültig.
+Every card sent requires solving a text captcha (generated server-side
+with `svg-captcha`, no external services, no tracking). Each captcha is:
+- single use (deleted immediately after checking),
+- automatically invalid after `CAPTCHA_TTL_MINUTES` (default 10 minutes).
 
-Das reicht gegen einfache automatisierte Spam-Bots. Gegen gezielte/bezahlte
-Spam-Dienste (Captcha-Solving-Farmen) hilft nur ein Dienst wie hCaptcha/Turnstile,
-was aber einen externen Anbieter voraussetzt – bewusst nicht verwendet, um alles
-selbst zu hosten.
+That's enough against simple automated spam bots. Against targeted/paid
+spam services (captcha-solving farms) only a service like hCaptcha/Turnstile helps,
+which requires an external provider; deliberately not used, to keep everything
+self-hosted.
 
-## Vorlagen
+## Templates
 
-Die acht Kudo-Karten-Vorlagen (`web/templates.js`) orientieren sich im Layout an
-Ihrer Management-3.0-Vorlage: farbiger Kopfbalken mit Titel, weißer Kartenkörper mit
-Textzeilen und einem passenden Icon. Die Icons sind eigenständig gezeichnete,
-einfache Flat-Grafiken (Sterne, Herzen, Blumenstrauß, Medaille, Pokal, Ballons,
-Daumen hoch, Person mit Daumen hoch) und keine Kopie der Originalgrafiken.
+The eight kudo card templates (`web/templates.js`) follow the layout of
+the Management 3.0 template: a coloured header bar with the title, a white card body with
+text lines and a matching icon. The icons are independently drawn,
+simple flat graphics (stars, hearts, bouquet, medal, trophy, balloons,
+thumbs up, person with thumbs up) and not copies of the original artwork.
 
-## Daten
+## Data
 
-Karten werden pro Empfänger als JSON-Datei unter `/app/data` im Docker-Volume
-`kudo-data` gespeichert – kein echtes Login, der Empfängername dient als einfacher
-Schlüssel (wie zuvor in der Browser-Version). Für echten Zugriffsschutz wäre ein
-Zugangscode oder eine echte Anmeldung pro Person nötig.
+Cards are stored per recipient as a JSON file under `/app/data` in the Docker volume
+`kudo-data`. There is no real login; the recipient's name serves as a simple
+key (as in the earlier browser version). Real access protection would need an
+access code or a proper login per person.
 
-## Weiterentwicklung
+## Roadmap
 
-- Zugriffscode statt Klartext-Name für "Meine Karten".
-- Rate-Limiting pro IP/E-Mail-Adresse zusätzlich zum Captcha.
-- SQLite statt JSON-Dateien für größere Nutzerzahlen.
+- Access code instead of a plain-text name for "My cards".
+- Rate limiting per IP/email address in addition to the captcha.
+- SQLite instead of JSON files for larger numbers of users.
