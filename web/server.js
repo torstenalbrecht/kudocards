@@ -127,7 +127,7 @@ app.post('/api/send', async (req, res) => {
     ts: new Date().toISOString()
   };
 
-  // 1) Persist for in-app "Meine Karten"
+  // 1) Persist for in-app "My cards" („Meine Karten“)
   try {
     const file = path.join(DATA_DIR, `${slug(card.to)}.json`);
     let existing = [];
@@ -137,7 +137,7 @@ app.post('/api/send', async (req, res) => {
     existing.push(card);
     await fsp.writeFile(file, JSON.stringify(existing, null, 2), 'utf8');
   } catch (e) {
-    console.error('Speichern fehlgeschlagen:', e);
+    console.error('Saving failed:', e);
     return res.status(500).json({ error: 'storage_failed', message: 'Karte konnte nicht gespeichert werden.' });
   }
 
@@ -155,8 +155,8 @@ app.post('/api/send', async (req, res) => {
       </p></div>`
     });
   } catch (e) {
-    console.error('Mailversand fehlgeschlagen:', e);
-    // Karte ist bereits gespeichert; Mailversand meldet Fehler separat.
+    console.error('Sending the mail failed:', e);
+    // The card is already saved; sending the mail reports errors separately.
     return res.status(502).json({ error: 'mail_failed', message: 'Karte wurde gespeichert, aber die E-Mail konnte nicht versendet werden.' });
   }
 
@@ -178,5 +178,5 @@ app.get('/api/cards', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Kudo-Karten läuft auf Port ${PORT}`);
+  console.log(`Kudo cards running on port ${PORT}`);
 });

@@ -1,28 +1,28 @@
 services:
-  # Eigener Mailserver-Container (SMTP-Relay auf Postfix-Basis).
-  # Nimmt Mails vom Web-Container entgegen und stellt sie zu.
+  # Our own mail server container (SMTP relay based on Postfix).
+  # Accepts mails from the web container and delivers them.
   mailserver:
     image: boky/postfix:latest
     container_name: kudo-mailserver
     restart: unless-stopped
     environment:
-      # Muss exakt dem PTR/rDNS-Eintrag der Server-IP entsprechen (HELO/EHLO-Name).
-      # Bei einem Mismatch stufen viele Empfänger-Server die Mail als verdächtig ein.
+      # Has to match the PTR/rDNS entry of the server IP exactly (HELO/EHLO name).
+      # If they don't match, many receiving servers rate the mail as suspicious.
       - POSTFIX_myhostname=${MAIL_HOSTNAME:-mail.example.com}
-      # Nur Mails von diesen Absender-Domains werden angenommen (Anti-Relay-Schutz).
+      # Only mails from these sender domains are accepted (anti-relay protection).
       - ALLOWED_SENDER_DOMAINS=${MAIL_DOMAIN:-example.com}
-      # Optional: eigene Absender-Domain für den Envelope-From.
+      # Optional: separate sender domain for the envelope from.
       - MASQUERADED_DOMAINS=${MAIL_DOMAIN:-example.com}
-      # Optional: Mails über einen externen Smart-Host (z. B. SendGrid/Mailgun) ausliefern,
-      # damit sie nicht im Spam landen. Leer lassen = direkte Zustellung (siehe README).
+      # Optional: deliver mails via an external smart host (e.g. SendGrid/Mailgun)
+      # so that they don't end up in spam. Leave empty = direct delivery (see README).
       - RELAYHOST=${RELAYHOST:-}
-      # DKIM-Schlüssel automatisch erzeugen (Public Key danach in DNS eintragen, siehe README).
+      # Create DKIM keys automatically (then enter the public key in the DNS, see README).
       - DKIM_AUTOGENERATE=1
-      # Backend explizit auf opendkim festlegen - neuere Image-Versionen (v6+) nutzen sonst
-      # standardmäßig rspamd, das Keys unter einem anderen Pfad ablegt (/var/lib/rspamd/dkim).
+      # Set the backend to opendkim explicitly - otherwise newer image versions (v6+) use
+      # rspamd by default, which stores keys under a different path (/var/lib/rspamd/dkim).
       - DKIM_BACKEND=opendkim
     volumes:
-      # WICHTIG: sonst wird bei jedem Neustart ein neuer DKIM-Key erzeugt.
+      # IMPORTANT: otherwise a new DKIM key is created on every restart.
       - dkim-keys:/etc/opendkim/keys
     networks:
       - kudo-net

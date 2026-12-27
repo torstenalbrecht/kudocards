@@ -1,6 +1,6 @@
 #!/bin/bash
-# deploy.sh – deployt main-Branch auf den Prod-Server
-# Verwendung: ./deploy.sh [user@server]
+# deploy.sh – deploys the main branch to the prod server
+# Usage: ./deploy.sh [user@server]
 set -e
 
 SERVER=${1:-"dev"}
@@ -8,20 +8,20 @@ REMOTE_DIR="/data/sites/kudocards"
 
 echo "🚀 Deploying to $SERVER..."
 
-# 1. Lokal: sicherstellen dass alles gepusht ist
+# 1. Locally: make sure that everything is pushed
 if [[ $(git status --porcelain) ]]; then
-  echo "⚠️  Uncommitted changes – bitte erst committen und pushen."
+  echo "⚠️  Uncommitted changes – please commit and push first."
   exit 1
 fi
 
 git push origin main
 
-# 2. Server: pullen, bauen, starten
+# 2. Server: pull, build, start
 ssh $SERVER "
   set -e
   cd $REMOTE_DIR
   git pull origin main
   docker compose --env-file .env up -d --build
-  echo '✓ Deploy fertig'
+  echo '✓ Deploy done'
 "
-echo "✓ Fertig! https://kudocardsfrom.me"
+echo "✓ Done! https://kudocardsfrom.me"

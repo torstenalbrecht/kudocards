@@ -1,6 +1,6 @@
-// Kudo-Karten-Vorlagen: farbiger Kopfbalken + Titel + eigenständig gezeichnetes Icon.
-// Layout orientiert sich an der Management-3.0-Vorlage (Kopfbalken, Zeilen, Icon,
-// Fußzeile), die Grafiken selbst sind eigene, einfache Flat-Icons.
+// Kudo card templates: coloured header bar + title + independently drawn icon.
+// The layout follows the Management 3.0 template (header bar, lines, icon,
+// footer), the graphics themselves are our own simple flat icons.
 
 const ICONS = {
   stars: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">

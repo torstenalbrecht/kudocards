@@ -1,28 +1,28 @@
 # =============================================================================
-#  security-scan.yml — wiederverwendbares Security-Template
+#  security-scan.yml — reusable security template
 #
-#  Einbinden im .gitlab-ci.yml eines Projekts:
+#  Include it in a project's .gitlab-ci.yml:
 #
 #    include:
-#      - project: "<gruppe>/security-ci"
+#      - project: "<group>/security-ci"
 #        ref: main
 #        file: "/templates/security-scan.yml"
 #
-#  Jobs (alle in Stage "test", damit sie ohne stages:-Anpassung laufen):
-#    sec:semgrep   SAST (Code-Muster, OWASP, Dockerfile, Secrets-Heuristiken)
-#    sec:gitleaks  Credentials/Secrets — MR: nur neue Commits, sonst ganze History
+#  Jobs (all in the stage "test" so that they run without adjusting stages:):
+#    sec:semgrep   SAST (code patterns, OWASP, Dockerfile, secrets heuristics)
+#    sec:gitleaks  Credentials/secrets — MR: only new commits, otherwise the whole history
 #    sec:trivy     CVEs in Dependencies (npm, pip, poetry, go, cargo, maven, …)
 #                  + Misconfigs in Dockerfile / Terraform / K8s
 #
-#  Ergebnisse:
-#    - JUnit-Reports → im MR-Widget / Pipeline-Tab "Tests" sichtbar (alle Tiers)
-#    - Trivy zusätzlich als Code-Quality-Report → MR-Widget (alle Tiers)
-#    - Semgrep zusätzlich als GitLab-SAST-Report (Security-Dashboard, Ultimate)
-#    - Rohdaten als JSON-Artefakte (30 Tage)
+#  Results:
+#    - JUnit reports → visible in the MR widget / pipeline tab "Tests" (all tiers)
+#    - Trivy also as a Code Quality report → MR widget (all tiers)
+#    - Semgrep also as a GitLab SAST report (security dashboard, Ultimate)
+#    - Raw data as JSON artifacts (30 days)
 #
-#  Steuerung über CI/CD-Variablen (Projekt, Gruppe oder hier überschreiben):
-#    SEC_BLOCKING="true"   Pipeline schlägt bei Funde fehl (Default: nur melden)
-#    SEC_DISABLE="true"    alle Security-Jobs aus
+#  Controlled by CI/CD variables (override per project, group or here):
+#    SEC_BLOCKING="true"   the pipeline fails on findings (default: only report)
+#    SEC_DISABLE="true"    all security jobs off
 #    SEC_SKIP_SEMGREP / SEC_SKIP_GITLEAKS / SEC_SKIP_TRIVY = "true"
 # =============================================================================
 
@@ -31,10 +31,10 @@ variables:
   SEC_SEMGREP_IMAGE: "semgrep/semgrep:latest"
   SEC_GITLEAKS_IMAGE: "zricethezav/gitleaks:latest"
   SEC_TRIVY_IMAGE: "aquasec/trivy:latest"
-  # Semgrep-Regelsets (Registry), durch Leerzeichen getrennt
+  # Semgrep rule sets (registry), separated by spaces
   SEC_SEMGREP_CONFIGS: "p/default p/owasp-top-ten p/secrets p/dockerfile"
   SEC_SEMGREP_EXTRA_ARGS: ""
-  # Trivy: welche Schweregrade zählen als Fund
+  # Trivy: which severities count as a finding
   SEC_TRIVY_SEVERITY: "HIGH,CRITICAL"
   SEC_TRIVY_SCANNERS: "vuln,misconfig"
   SEC_TRIVY_EXTRA_ARGS: "--ignore-unfixed"
@@ -75,10 +75,10 @@ sec:semgrep:
         --junit-xml-output=semgrep-junit.xml \
         --gitlab-sast-output=gl-sast-report.json \
         $SEC_SEMGREP_EXTRA_ARGS || rc=$?
-      # rc 1 = Funde, alles >1 = echter Fehler
-      if [ "$rc" -gt 1 ]; then echo "Semgrep-Fehler (exit $rc)"; exit "$rc"; fi
+      # rc 1 = findings, everything >1 = a real error
+      if [ "$rc" -gt 1 ]; then echo "Semgrep error (exit $rc)"; exit "$rc"; fi
       n=$(python3 -c 'import json;print(len(json.load(open("semgrep.json"))["results"]))')
-      echo "Semgrep: $n Fund(e)"
+      echo "Semgrep: $n finding(s)"
       if [ "$n" -gt 0 ] && [ "$SEC_BLOCKING" = "true" ]; then exit 1; fi
   artifacts:
     paths: [semgrep.json, gl-sast-report.json]
@@ -97,7 +97,7 @@ sec:gitleaks:
       when: never
     - !reference [.sec-base, rules]
   variables:
-    GIT_DEPTH: "0"          # volle History, sonst übersieht Gitleaks alte Commits
+    GIT_DEPTH: "0"          # full history, otherwise Gitleaks misses old commits
   script:
     - |
       set -u
@@ -105,17 +105,17 @@ sec:gitleaks:
       range=""
       if [ "${CI_PIPELINE_SOURCE}" = "merge_request_event" ] && [ -n "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
         range="--log-opts=${CI_MERGE_REQUEST_DIFF_BASE_SHA}..${CI_COMMIT_SHA}"
-        echo "MR-Modus: scanne nur ${CI_MERGE_REQUEST_DIFF_BASE_SHA}..${CI_COMMIT_SHA}"
+        echo "MR mode: only scanning ${CI_MERGE_REQUEST_DIFF_BASE_SHA}..${CI_COMMIT_SHA}"
       else
-        echo "Vollscan der gesamten Git-History"
+        echo "Full scan of the whole Git history"
       fi
-      # --redact: Secret-Werte landen nicht im Report/Log
+      # --redact: secret values don't end up in the report/log
       gitleaks git $range --redact --no-banner --exit-code 0 \
         --report-format json --report-path gitleaks.json .
       gitleaks git $range --redact --no-banner --exit-code 0 --log-level error \
         --report-format junit --report-path gitleaks-junit.xml .
       n=$(grep -c '"Fingerprint"' gitleaks.json || true)
-      echo "Gitleaks: $n Fund(e)"
+      echo "Gitleaks: $n finding(s)"
       if [ "$n" -gt 0 ] && [ "$SEC_BLOCKING" = "true" ]; then exit 1; fi
   artifacts:
     paths: [gitleaks.json]
@@ -148,10 +148,10 @@ sec:trivy:
         --output trivy-junit.xml trivy.json
       trivy convert --format template --template "@/contrib/gitlab-codequality.tpl" \
         --output gl-codequality.json trivy.json
-      # Tabelle ins Job-Log
+      # Table for the job log
       trivy convert --format table trivy.json || true
       n=$(grep -cE '"(VulnerabilityID|AVDID)"' trivy.json || true)
-      echo "Trivy: $n Fund(e) (${SEC_TRIVY_SEVERITY})"
+      echo "Trivy: $n finding(s) (${SEC_TRIVY_SEVERITY})"
       if [ "$n" -gt 0 ] && [ "$SEC_BLOCKING" = "true" ]; then exit 1; fi
   artifacts:
     paths: [trivy.json]
