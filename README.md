@@ -1,5 +1,3 @@
-**English** · [Deutsch](README.de.md)
-
 # Kudo cards
 
 Web app for sending kudo cards by email, with its own mail server container
