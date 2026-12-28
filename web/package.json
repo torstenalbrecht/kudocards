@@ -9,8 +9,7 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "nodemailer": "^6.9.14",
-    "svg-captcha": "^1.4.0",
-    "uuid": "^9.0.1"
+    "nodemailer": "^11.4.1",
+    "svg-captcha": "^1.4.0"
   }
 }

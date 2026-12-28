@@ -4,9 +4,11 @@ const fs = require('fs');
 const fsp = fs.promises;
 const nodemailer = require('nodemailer');
 const svgCaptcha = require('svg-captcha');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 const { TEMPLATES, ICONS } = require('./templates');
 
+// No CSRF token needed: there is no login and no cookie, and every card needs a solved captcha.
+// nosemgrep: express-check-csurf-middleware-usage
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -34,7 +36,7 @@ app.get('/api/captcha', (req, res) => {
     background: '#F6F4EF',
     ignoreChars: '0oO1ilI'
   });
-  const id = uuidv4();
+  const id = randomUUID();
   captchaStore.set(id, { text: captcha.text.toLowerCase(), expiresAt: Date.now() + CAPTCHA_TTL_MS });
   res.json({ id, svg: captcha.data });
 });
@@ -57,17 +59,26 @@ app.get('/api/templates', (req, res) => {
 });
 
 // ---- Mail transport (points at the mailserver container) ----
+const SMTP_HOST = process.env.SMTP_HOST || 'mailserver';
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'mailserver',
+  host: SMTP_HOST,
   port: parseInt(process.env.SMTP_PORT, 10) || 25,
   secure: false,
-  tls: { rejectUnauthorized: false }
+  // Our own container has a self-signed certificate and is only reachable in the Docker network.
+  // Every other mail server has to show a valid certificate.
+  tls: { rejectUnauthorized: SMTP_HOST !== 'mailserver' }
 });
 
 const MAIL_FROM = process.env.MAIL_FROM || 'kudo-karten@example.com';
 
+// Only letters, digits and hyphens stay: no slashes or dots, so a name can't leave DATA_DIR
 function slug(name) {
   return name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-äöüß]/gi, '');
+}
+
+// One plain address; no lists, comments or display names that a mail program could read differently
+function isValidEmail(v) {
+  return typeof v === 'string' && v.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/.test(v);
 }
 
 function escapeHtml(str) {
@@ -111,7 +122,7 @@ app.post('/api/send', async (req, res) => {
   if (!from || !to || !msg) {
     return res.status(400).json({ error: 'missing_fields', message: 'Name, Empfänger und Nachricht sind erforderlich.' });
   }
-  if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+  if (!isValidEmail(toEmail)) {
     return res.status(400).json({ error: 'invalid_email', message: 'Bitte eine gültige E-Mail-Adresse angeben.' });
   }
 
@@ -129,6 +140,7 @@ app.post('/api/send', async (req, res) => {
 
   // 1) Persist for in-app "My cards" („Meine Karten“)
   try {
+    // nosemgrep: express-path-join-resolve-traversal, path-join-resolve-traversal -- slug() removes / and .
     const file = path.join(DATA_DIR, `${slug(card.to)}.json`);
     let existing = [];
     try {
@@ -167,6 +179,7 @@ app.post('/api/send', async (req, res) => {
 app.get('/api/cards', async (req, res) => {
   const name = (req.query.name || '').toString().trim();
   if (!name) return res.status(400).json({ error: 'missing_name' });
+  // nosemgrep: express-path-join-resolve-traversal, path-join-resolve-traversal -- slug() removes / and .
   const file = path.join(DATA_DIR, `${slug(name)}.json`);
   try {
     const raw = await fsp.readFile(file, 'utf8');
